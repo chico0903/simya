@@ -140,6 +140,10 @@ document.getElementById("near").onclick = () => {
     try {
       await loadKakao();
       const me = { lat: p.coords.latitude, lng: p.coords.longitude };
+      // 현재 위치의 자치구를 "거주 구"에 선택 (서울 밖이면 그대로 둠)
+      const myGu = await new Promise(done => new kakao.maps.services.Geocoder().coord2RegionCode(me.lng, me.lat, (r, status) =>
+        done(status === kakao.maps.services.Status.OK && r[0].region_1depth_name.startsWith("서울") ? r[0].region_2depth_name : "")));
+      if (shops.some(s => s.gu === myGu)) guEl.value = myGu;
       const d = dayEl.value;
       const today = shops.filter(s => !s.days || s.days.includes(d));
       await Promise.all(today.map(locate));

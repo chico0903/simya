@@ -20,6 +20,7 @@ article{background:var(--card);border-left:5px solid var(--on);border-radius:6px
 article strong{font-size:1.15rem}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 a{background:var(--btn);color:var(--btnink);text-decoration:none;border-radius:6px;padding:7px 12px;font-size:.9rem}
+button{width:100%;padding:12px;font:inherit;font-weight:700;background:var(--on);color:var(--bg);border:0;border-radius:8px;cursor:pointer}
 footer{font-size:.8rem;margin-top:24px}
 </style>
 </head>
@@ -31,10 +32,14 @@ footer{font-size:.8rem;margin-top:24px}
 <label>거주 구<select id="gu"></select></label>
 <label>요일<select id="day"></select></label>
 </div>
+<button id="near" type="button">현재 위치에서 가까운 곳 찾기</button>
+<p id="msg" role="status"></p>
 <div id="result" aria-live="polite"></div>
 <footer><p>자료: 서울특별시 「공공심야약국 지정 운영 안내」(수정일 2026-10-28), 표 기준 39곳. 공휴일 운영 여부는 전화로 확인하세요.</p></footer>
 </main>
 <script>
+// 카카오 "JavaScript 키"를 따옴표 안에 넣으세요 (REST API 키 아님)
+const KAKAO_JS_KEY = "여기에_JavaScript_키";
 // 구|약국명|주소|전화|운영요일 (0=일 ... 6=토, 비우면 매일)
 const DATA = `종로구|세종약국|종로구 세종대로23길 54, 지1층|02-3210-2292|
 중구|대풍약국|중구 동호로11길 43|02-2252-3944|160
@@ -99,7 +104,55 @@ function render() {
   const near = (NEAR[gu] || []).flatMap(g => open(g, d));
   out.innerHTML = `<h2>이 요일에는 ${gu}에 여는 약국이 없어요. 가까운 구의 약국이에요.</h2>` + near.map(card).join("");
 }
-guEl.onchange = dayEl.onchange = render;
+const msg = document.getElementById("msg");
+guEl.onchange = dayEl.onchange = () => { msg.textContent = ""; render(); };
+
+let kakaoReady;
+function loadKakao() {
+  return kakaoReady || (kakaoReady = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&libraries=services&appkey=" + KAKAO_JS_KEY;
+    s.onload = () => kakao.maps.load(ok);
+    s.onerror = () => { kakaoReady = null; s.remove(); fail(); };
+    document.head.appendChild(s);
+  }));
+}
+// 주소를 좌표로 바꾸고, 한 번 구한 좌표는 다시 쓰기
+function locate(shop) {
+  if (shop.pos) return Promise.resolve(shop);
+  const addr = "서울 " + shop.addr.split(",")[0].split("(")[0].trim();
+  return new Promise(done => new kakao.maps.services.Geocoder().addressSearch(addr, (r, status) => {
+    if (status === kakao.maps.services.Status.OK) shop.pos = { lat: +r[0].y, lng: +r[0].x };
+    done(shop);
+  }));
+}
+// 두 좌표 사이의 직선거리(km)
+function distance(a, b) {
+  const rad = x => x * Math.PI / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+document.getElementById("near").onclick = () => {
+  if (!navigator.geolocation) { msg.textContent = "이 브라우저는 위치 기능이 없어요. 거주 구를 선택해 주세요."; return; }
+  msg.textContent = "위치를 확인하는 중이에요.";
+  navigator.geolocation.getCurrentPosition(async p => {
+    try {
+      await loadKakao();
+      const me = { lat: p.coords.latitude, lng: p.coords.longitude };
+      const d = dayEl.value;
+      const today = shops.filter(s => !s.days || s.days.includes(d));
+      await Promise.all(today.map(locate));
+      const found = today.filter(s => s.pos).map(s => ({ ...s, km: distance(me, s.pos) })).sort((a, b) => a.km - b.km).slice(0, 3);
+      if (!found.length) throw new Error();
+      out.innerHTML = "<h2>가까운 순서 (직선거리)</h2>" + found.map(s => `<p>${s.km.toFixed(1)}km</p>` + card(s)).join("");
+      const missed = today.filter(s => !s.pos).length;
+      msg.textContent = missed ? `주소를 못 찾은 약국 ${missed}곳은 빠졌어요.` : "";
+    } catch (e) {
+      msg.textContent = "지도 정보를 불러오지 못했어요. 키와 도메인 설정을 확인해 주세요.";
+    }
+  }, () => { msg.textContent = "위치를 가져오지 못했어요. 위치 권한을 확인하거나 거주 구를 선택해 주세요."; });
+};
 render();
 </script>
 </body>

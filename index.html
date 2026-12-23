@@ -95,8 +95,8 @@ function card(s) {
   const q = encodeURIComponent("서울 " + s.addr.split(",")[0]);
   return `<article><strong>${s.name}</strong><p>${s.addr}</p>
   <div class="links"><a href="tel:${s.tel}">전화 ${s.tel}</a>
-  <a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a>
-  <a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a></div></article>`;
+  <a class="map" data-app="kakaomap://search?q=${q}" href="https://map.kakao.com/link/search/${q}">카카오맵</a>
+  <a class="map" data-app="nmap://search?query=${q}&appname=${encodeURIComponent(location.origin)}" href="https://map.naver.com/p/search/${q}">네이버 지도</a></div></article>`;
 }
 function render() {
   const gu = guEl.value, d = dayEl.value, list = open(gu, d);
@@ -158,6 +158,18 @@ document.getElementById("near").onclick = () => {
   }, () => { msg.textContent = "위치를 가져오지 못했어요. 위치 권한을 확인하거나 거주 구를 선택해 주세요."; });
 };
 render();
+
+// 지도 버튼: 휴대폰·태블릿에서는 앱을 먼저 열고, 안 열리면 웹 지도로 이동
+out.addEventListener("click", e => {
+  const link = e.target.closest("a.map");
+  if (!link || !(navigator.maxTouchPoints > 1)) return; // PC는 바로 웹 지도
+  e.preventDefault();
+  const stop = () => { clearTimeout(timer); document.removeEventListener("visibilitychange", stop); window.removeEventListener("pagehide", stop); };
+  const timer = setTimeout(() => { stop(); location.href = link.href; }, 2500);
+  document.addEventListener("visibilitychange", stop);
+  window.addEventListener("pagehide", stop);
+  location.href = link.dataset.app;
+});
 </script>
 </body>
 </html>

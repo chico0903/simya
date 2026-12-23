@@ -21,6 +21,12 @@ article strong{font-size:1.15rem}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 a{background:var(--btn);color:var(--btnink);text-decoration:none;border-radius:6px;padding:7px 12px;font-size:.9rem}
 button{width:100%;padding:12px;font:inherit;font-weight:700;background:var(--on);color:var(--bg);border:0;border-radius:8px;cursor:pointer}
+dialog{width:min(20rem,90vw);padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog div{display:flex;flex-direction:column;gap:10px;padding:18px}
+dialog h2{margin:0;text-align:center}
+dialog a{text-align:center;padding:12px}
+dialog button{background:none;color:var(--sub)}
 footer{font-size:.8rem;margin-top:24px}
 </style>
 </head>
@@ -37,6 +43,14 @@ footer{font-size:.8rem;margin-top:24px}
 <div id="result" aria-live="polite"></div>
 <footer><p>자료: 서울특별시 「공공심야약국 지정 운영 안내」(수정일 2026-10-28), 표 기준 39곳. 공휴일 운영 여부는 전화로 확인하세요.</p></footer>
 </main>
+<dialog id="box" aria-labelledby="boxTitle">
+<div>
+<h2 id="boxTitle"></h2>
+<a id="toApp">앱으로 보기</a>
+<a id="toWeb" target="_blank" rel="noopener">웹으로 보기</a>
+<button type="button">닫기</button>
+</div>
+</dialog>
 <script>
 // 카카오 "JavaScript 키"를 따옴표 안에 넣으세요 (REST API 키 아님)
 const KAKAO_JS_KEY = "d6f22143fa7ab5572ca6a670008bc6c8";
@@ -159,17 +173,18 @@ document.getElementById("near").onclick = () => {
 };
 render();
 
-// 지도 버튼: 휴대폰·태블릿에서는 앱을 먼저 열고, 안 열리면 웹 지도로 이동
+// 지도 버튼을 누르면 앱/웹 선택 창 띄우기
+const box = document.getElementById("box");
 out.addEventListener("click", e => {
   const link = e.target.closest("a.map");
-  if (!link || !(navigator.maxTouchPoints > 1)) return; // PC는 바로 웹 지도
+  if (!link) return;
   e.preventDefault();
-  const stop = () => { clearTimeout(timer); document.removeEventListener("visibilitychange", stop); window.removeEventListener("pagehide", stop); };
-  const timer = setTimeout(() => { stop(); location.href = link.href; }, 2500);
-  document.addEventListener("visibilitychange", stop);
-  window.addEventListener("pagehide", stop);
-  location.href = link.dataset.app;
+  document.getElementById("boxTitle").textContent = link.textContent + " 열기";
+  document.getElementById("toApp").href = link.dataset.app;
+  document.getElementById("toWeb").href = link.href;
+  box.showModal();
 });
+box.onclick = e => { if (e.target === box || e.target.closest("a, button")) box.close(); };
 </script>
 </body>
 </html>

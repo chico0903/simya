@@ -39,7 +39,7 @@ footer{font-size:.8rem;margin-top:24px}
 </main>
 <script>
 // 카카오 "JavaScript 키"를 따옴표 안에 넣으세요 (REST API 키 아님)
-const KAKAO_JS_KEY = "여기에_JavaScript_키";
+const KAKAO_JS_KEY = "d6f22143fa7ab5572ca6a670008bc6c8";
 // 구|약국명|주소|전화|운영요일 (0=일 ... 6=토, 비우면 매일)
 const DATA = `종로구|세종약국|종로구 세종대로23길 54, 지1층|02-3210-2292|
 중구|대풍약국|중구 동호로11길 43|02-2252-3944|160
@@ -149,7 +149,7 @@ document.getElementById("near").onclick = () => {
       const missed = today.filter(s => !s.pos).length;
       msg.textContent = missed ? `주소를 못 찾은 약국 ${missed}곳은 빠졌어요.` : "";
     } catch (e) {
-      msg.textContent = "지도 정보를 불러오지 못했어요. 키와 도메인 설정을 확인해 주세요.";
+      msg.textContent = "지도 정보를 불러오지 못했어요. 도메인 설정을 확인해 주세요.";
     }
   }, () => { msg.textContent = "위치를 가져오지 못했어요. 위치 권한을 확인하거나 거주 구를 선택해 주세요."; });
 };
